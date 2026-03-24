@@ -1,0 +1,43 @@
+services:
+
+  # ── NATS Server ─────────────────────────────────────────────────────────────
+  nats:
+    image: nats:2.10-alpine
+    # --http_port enables the monitoring endpoint (healthcheck + /varz metrics)
+    command: ["--http_port", "8222"]
+    ports:
+      - "4222:4222"   # client connections
+      - "8222:8222"   # monitoring / HTTP healthcheck
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ── Jaeger (all-in-one) ──────────────────────────────────────────────────────
+  # Accepts OTLP/HTTP on port 4318, serves the UI on port 16686.
+  jaeger:
+    image: jaegertracing/all-in-one:1.57
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686"  # Jaeger UI  →  http://localhost:16686
+      - "4318:4318"    # OTLP HTTP  (used by the app)
+
+  # ── Tracing example app ──────────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      nats:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    environment:
+      # Point to the NATS server container
+      NATS_URL: "nats://nats:4222"
+      # Send OTLP spans to Jaeger
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://jaeger:4318"
+      # Service name shown in Jaeger
+      OTEL_SERVICE_NAME: "nats-tracing-example"

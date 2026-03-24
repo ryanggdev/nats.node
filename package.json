@@ -59,7 +59,15 @@
   "dependencies": {
     "nkeys.js": "1.0.5"
   },
+  "peerDependencies": {
+    "@opentelemetry/api": "^1.0.0"
+  },
   "devDependencies": {
+    "@opentelemetry/api": "^1.9.0",
+    "@opentelemetry/core": "^2.6.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.213.0",
+    "@opentelemetry/sdk-trace-base": "^2.6.0",
+    "@opentelemetry/sdk-trace-node": "^2.6.0",
     "@types/node": "^18.14.x",
     "ava": "^5.2.x",
     "minimist": "^1.2.8",
